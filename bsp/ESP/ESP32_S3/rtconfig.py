@@ -33,3 +33,11 @@ if PLATFORM == 'gcc':
 
 POST_ACTION = 'python ./mkimage.py "$TARGET"'
 
+
+def dist_handle(_bsp_root, dist_dir):
+    import shutil
+
+    # The S3 BSP builds from board/ without RT-Thread packages.
+    packages = os.path.join(dist_dir, 'packages')
+    if os.path.isdir(packages):
+        shutil.rmtree(packages)
