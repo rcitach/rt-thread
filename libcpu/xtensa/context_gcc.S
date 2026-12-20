@@ -25,7 +25,7 @@ irq_stack_top:
 irq_depth:
     .space 4
 
-    .section .iram1,"ax"
+    .section .text.rt_xtensa,"ax"
     .literal_position
 
     .macro function name
@@ -42,7 +42,7 @@ irq_depth:
     .endm
 
     function rt_xtensa_irq_enter
-    /* IDF already saved A0/A1/PS/PC and the level-specific return address. */
+    /* The vector saved A0/A1/PS/PC and the level-specific return address. */
     s32i    a12, sp, XT_STK_A12
     s32i    a13, sp, XT_STK_A13
     mov     a12, a0
@@ -53,6 +53,7 @@ irq_depth:
     s32i    a2, sp, RT_XT_FP_MARKER
     rsr     a3, CPENABLE
     s32i    a3, sp, RT_XT_FP_CPENABLE
+    movi    a2, RT_XT_FPU_MASK
     wsr     a2, CPENABLE
     rsync
     rur.fcr a2
@@ -168,7 +169,7 @@ irq_depth:
     retw
 
 .Lrestore_exception:
-    movi    a2, 1
+    movi    a2, RT_XT_FPU_MASK
     wsr     a2, CPENABLE
     rsync
     l32i    a2, sp, RT_XT_FP_FCR

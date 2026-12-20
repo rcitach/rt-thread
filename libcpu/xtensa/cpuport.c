@@ -9,23 +9,23 @@
 #include "xtensa_rtos.h"
 
 /* Space for a full interrupt frame plus alignment and ABI call overhead.
- * The BSP/application must also budget for each thread's own call depth.
+ * Each thread also needs space for its own call depth.
  */
-#define ESP32S3_STACK_MIN (XT_STK_FRMSZ + RT_XT_FP_FRAME_SIZE + 80)
+#define XTENSA_STACK_MIN (XT_STK_FRMSZ + RT_XT_FP_FRAME_SIZE + 80)
 
 #ifdef IDLE_THREAD_STACK_SIZE
-_Static_assert(IDLE_THREAD_STACK_SIZE >= ESP32S3_STACK_MIN, "ESP32-S3 idle stack is too small");
+_Static_assert(IDLE_THREAD_STACK_SIZE >= XTENSA_STACK_MIN, "Xtensa idle stack is too small");
 #else
-#error "Set IDLE_THREAD_STACK_SIZE in the ESP32-S3 BSP configuration"
+#error "Set IDLE_THREAD_STACK_SIZE for the Xtensa port"
 #endif
 #ifdef SYSTEM_THREAD_STACK_SIZE
-_Static_assert(SYSTEM_THREAD_STACK_SIZE >= ESP32S3_STACK_MIN, "ESP32-S3 system stack is too small");
+_Static_assert(SYSTEM_THREAD_STACK_SIZE >= XTENSA_STACK_MIN, "Xtensa system stack is too small");
 #endif
 #ifdef RT_USING_TIMER_SOFT
-_Static_assert(RT_TIMER_THREAD_STACK_SIZE >= ESP32S3_STACK_MIN, "ESP32-S3 timer stack is too small");
+_Static_assert(RT_TIMER_THREAD_STACK_SIZE >= XTENSA_STACK_MIN, "Xtensa timer stack is too small");
 #endif
 #ifdef RT_USING_USER_MAIN
-_Static_assert(RT_MAIN_THREAD_STACK_SIZE >= ESP32S3_STACK_MIN, "ESP32-S3 main stack is too small");
+_Static_assert(RT_MAIN_THREAD_STACK_SIZE >= XTENSA_STACK_MIN, "Xtensa main stack is too small");
 #endif
 
 /* Accessed by interrupt exit with RTOS-aware interrupts masked. */
@@ -37,7 +37,7 @@ extern void _WindowOverflow4(void);
 
 void rt_hw_interrupt_init(void)
 {
-    /* The BSP must link the IDF vector sections at their Xtensa offsets,
+    /* The linker must place the vector sections at their Xtensa offsets,
      * with .WindowVectors.text at the 1 KiB-aligned VECBASE.
      */
     rt_ubase_t vecbase = (rt_ubase_t)_WindowOverflow4;
@@ -62,7 +62,7 @@ rt_uint8_t *rt_hw_stack_init(void *entry, void *parameter, rt_uint8_t *stack_add
 
     rt_memset(fp, 0, RT_XT_FP_FRAME_SIZE + XT_STK_FRMSZ);
     fp[RT_XT_FP_MARKER / sizeof(*fp)] = 1;
-    fp[RT_XT_FP_CPENABLE / sizeof(*fp)] = 1;
+    fp[RT_XT_FP_CPENABLE / sizeof(*fp)] = RT_XT_FPU_MASK;
     frame->exit = (rt_ubase_t)_xt_user_exit;
     frame->pc = (rt_ubase_t)_thread_entry;
     frame->ps = PS_UM | PS_EXCM | PS_WOE | PS_CALLINC(1);

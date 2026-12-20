@@ -1,0 +1,32 @@
+import os
+import subprocess
+import sys
+
+import rtconfig
+
+RTT_ROOT = os.getenv('RTT_ROOT', os.path.abspath('../../..'))
+sys.path.insert(0, os.path.join(RTT_ROOT, 'tools'))
+from building import DoBuilding, PrepareBuilding
+
+DefaultEnvironment(tools=[])
+env = Environment(tools=['mingw'], AS=rtconfig.CC, CC=rtconfig.CC,
+                  CXX=rtconfig.CXX, AR=rtconfig.AR, LINK=rtconfig.CC,
+                  ASFLAGS=rtconfig.AFLAGS, CFLAGS=rtconfig.CFLAGS,
+                  LINKFLAGS=rtconfig.LFLAGS, LIBS=['gcc'])
+env.PrependENVPath('PATH', rtconfig.EXEC_PATH)
+Export('rtconfig')
+
+target = 'rtthread.elf'
+DoBuilding(target, PrepareBuilding(env, RTT_ROOT, remove_components=['libc']))
+
+
+def elf_to_image(target, source, env):
+    return subprocess.call([sys.executable, '-m', 'esptool', '--chip', 'esp32s3',
+                            'elf2image', '--flash-mode', 'dio', '--flash-freq', '40m',
+                            '--flash-size', '4MB', '--output', str(target[0]), str(source[0])])
+
+
+image = env.Command('rtthread.bin', target, Action(elf_to_image, 'IMAGE $TARGET'))
+env.Depends(image, 'SConstruct')
+env.Alias('image', image)
+Default(target)

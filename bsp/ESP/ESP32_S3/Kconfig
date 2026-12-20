@@ -1,0 +1,9 @@
+mainmenu "RT-Thread ESP32-S3 Configuration"
+
+rsource "../../../Kconfig"
+
+config SOC_ESP32S3
+    bool
+    default y
+    select RT_USING_USER_MAIN
+    select RT_USING_COMPONENTS_INIT
