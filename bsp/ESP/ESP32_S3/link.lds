@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 
-ENTRY(call_user_start)
+ENTRY(_start)
 
 MEMORY
 {

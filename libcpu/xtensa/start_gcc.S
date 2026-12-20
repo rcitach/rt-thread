@@ -10,9 +10,11 @@
     .section .text.startup,"ax"
     .literal_position
     .align  4
-    .global call_user_start
-    .type   call_user_start, @function
-call_user_start:
+    .global _start
+    .type   _start, @function
+_start:
+    /* The loader has initialized .data. The linker provides the boot stack
+       and the word-aligned BSS bounds. */
     movi    a0, 0
     wsr     a0, INTENABLE
     wsr     a0, CPENABLE
@@ -42,25 +44,4 @@ call_user_start:
     call4   rtthread_startup
 .Lhalt:
     j       .Lhalt
-
-    .align  4
-    .global _xt_panic
-    .type   _xt_panic, @function
-_xt_panic:
-    /* Exception entry can arrive with an unusable SP or register window. */
-    movi    a0, 0
-    wsr     a0, INTENABLE
-    wsr     a0, WINDOWBASE
-    rsync
-    movi    a0, 1
-    wsr     a0, WINDOWSTART
-    movi    sp, __boot_stack_top
-    movi    a0, PS_UM | PS_WOE | PS_INTLEVEL(XCHAL_EXCM_LEVEL)
-    wsr     a0, PS
-    rsync
-    rsr     a6, EXCCAUSE
-    rsr     a7, EPC1
-    rsr     a8, EXCVADDR
-    movi    a0, 0
-    call4   esp32s3_panic
-    j       .Lhalt
+    .size   _start, . - _start

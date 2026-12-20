@@ -1,6 +1,11 @@
 from building import *
 
-group = DefineGroup('CPU', ['context_gcc.S', 'cpuport.c'], depend=[''],
-                    CPPPATH=[GetCurrentDir()])
+Import('env')
+
+src = ['start_gcc.S', 'context_gcc.S', 'cpuport.c']
+includes = [GetCurrentDir()] + env.get('XTENSA_INCLUDE_PATHS', [])
+hal = env.get('XTENSA_HAL_LIBRARY')
+group = DefineGroup('CPU', src, depend=[''], CPPPATH=includes,
+                    LIBS=[File(hal)] if hal else [])
 
 Return('group')

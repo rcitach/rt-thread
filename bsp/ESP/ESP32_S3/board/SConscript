@@ -1,0 +1,35 @@
+import os
+
+from building import *
+
+Import('env', 'rtconfig')
+
+cwd = GetCurrentDir()
+components = env['IDF_COMPONENTS']
+xtensa = os.path.join(components, 'xtensa')
+idf_sources = ['xtensa_context.S', 'xtensa_vectors.S', 'xtensa_intr_asm.S', 'xtensa_intr.c']
+rom = os.path.join(components, 'esp_rom', 'esp32s3', 'ld')
+rom_scripts = [os.path.join(rom, 'esp32s3.rom' + suffix + '.ld')
+               for suffix in ('', '.api', '.newlib')]
+required = ([os.path.join(xtensa, name) for name in idf_sources] + rom_scripts
+            + [env['XTENSA_HAL_LIBRARY']])
+if not all(os.path.isfile(path) for path in required):
+    raise RuntimeError('Set IDF_PATH to an ESP-IDF v5.4.2 checkout for the ESP32-S3 BSP.')
+
+# Build the ESP-IDF Xtensa sources with the RT-Thread hooks.
+idf_build = Dir('#build/board/esp-idf')
+VariantDir(idf_build, xtensa, duplicate=1)
+src = Glob('*.c') + Glob('*_gcc.S') + [idf_build.File(name) for name in idf_sources]
+includes = [cwd] + [os.path.join(components, path) for path in (
+    'esp_common/include', 'esp_rom/include', 'soc/include', 'soc/esp32s3/include',
+    'soc/esp32s3/register',
+)]
+group = DefineGroup('Board', src, depend=[''], LOCAL_CPPPATH=includes,
+                    LOCAL_CPPDEFINES=[('portNUM_PROCESSORS', 1)])
+
+linker_scripts = [File(script) for script in rom_scripts]
+for script in linker_scripts:
+    env.Append(LINKFLAGS=' -T "' + script.abspath.replace(os.sep, '/') + '"')
+env.Depends('#rtthread.' + rtconfig.TARGET_EXT, linker_scripts)
+
+Return('group')

@@ -1,32 +1,44 @@
 import os
-import subprocess
 import sys
 
 import rtconfig
+from rtconfig import RTT_ROOT
 
-RTT_ROOT = os.getenv('RTT_ROOT', os.path.abspath('../../..'))
 sys.path.insert(0, os.path.join(RTT_ROOT, 'tools'))
 from building import DoBuilding, PrepareBuilding
+from env_package import find_package_path
+
+TARGET = 'rtthread.' + rtconfig.TARGET_EXT
 
 DefaultEnvironment(tools=[])
-env = Environment(tools=['mingw'], AS=rtconfig.CC, CC=rtconfig.CC,
-                  CXX=rtconfig.CXX, AR=rtconfig.AR, LINK=rtconfig.CC,
-                  ASFLAGS=rtconfig.AFLAGS, CFLAGS=rtconfig.CFLAGS,
-                  LINKFLAGS=rtconfig.LFLAGS, LIBS=['gcc'])
+env = Environment(
+    tools=['mingw'],
+    AS=rtconfig.AS, ASFLAGS=rtconfig.AFLAGS,
+    CC=rtconfig.CC, CFLAGS=rtconfig.CFLAGS,
+    CXX=rtconfig.CXX, CXXFLAGS=rtconfig.CXXFLAGS,
+    AR=rtconfig.AR, ARFLAGS='-rc',
+    LINK=rtconfig.LINK, LINKFLAGS=rtconfig.LFLAGS,
+    LIBS=['gcc'],
+)
 env.PrependENVPath('PATH', rtconfig.EXEC_PATH)
+env['ASCOM'] = env['ASPPCOM']
+
+idf = os.getenv('IDF_PATH') or find_package_path(
+    Dir('#').abspath, 'ESP-IDF-latest', marker='components/xtensa/xtensa_vectors.S')
+env['IDF_COMPONENTS'] = os.path.join(os.path.abspath(idf), 'components')
+xtensa = os.path.join(env['IDF_COMPONENTS'], 'xtensa')
+env['XTENSA_INCLUDE_PATHS'] = [os.path.join(xtensa, 'include'),
+                               os.path.join(xtensa, rtconfig.CPU, 'include')]
+env['XTENSA_HAL_LIBRARY'] = os.path.join(xtensa, rtconfig.CPU, 'libxt_hal.a')
+
+Export('RTT_ROOT')
 Export('rtconfig')
 
-target = 'rtthread.elf'
-DoBuilding(target, PrepareBuilding(env, RTT_ROOT, remove_components=['libc']))
+objs = PrepareBuilding(env, RTT_ROOT, has_libcpu=False, remove_components=['libc'])
+env.Depends(TARGET, 'link.lds')
+DoBuilding(TARGET, objs)
 
-
-def elf_to_image(target, source, env):
-    return subprocess.call([sys.executable, '-m', 'esptool', '--chip', 'esp32s3',
-                            'elf2image', '--flash-mode', 'dio', '--flash-freq', '40m',
-                            '--flash-size', '4MB', '--output', str(target[0]), str(source[0])])
-
-
-image = env.Command('rtthread.bin', target, Action(elf_to_image, 'IMAGE $TARGET'))
-env.Depends(image, 'SConstruct')
+image = env.Command('rtthread.bin', TARGET, Action(rtconfig.elf_to_image, 'IMAGE $TARGET'))
+env.Depends(image, 'rtconfig.py')
 env.Alias('image', image)
-Default(target)
+Default(TARGET)
