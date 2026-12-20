@@ -1,0 +1,9 @@
+from building import *
+
+Import('rtconfig')
+
+group = []
+if rtconfig.CPU == 'esp32s3':
+    group = SConscript('esp32s3/SConscript')
+
+Return('group')
