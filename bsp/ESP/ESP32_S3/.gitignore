@@ -1,0 +1,8 @@
+#Build & install directories
+build/
+packages/
+
+rtthread.*
+
+__pycache__
+.config.old
