@@ -1,0 +1,5 @@
+from building import *
+
+objs = SConscript('board/SConscript') + SConscript('applications/SConscript')
+
+Return('objs')

@@ -1,0 +1,13 @@
+from building import *
+
+cwd = GetCurrentDir()
+src = Glob('*.c') + Glob('*_gcc.S')
+
+# RT-Thread CPU port and Xtensa sources from RT-Thread-packages/esp-idf 2265714019.
+src += Glob('xtensa/*.c') + Glob('xtensa/*.S')
+group = DefineGroup('Board', src, depend=[''],
+                    CPPPATH=[cwd, cwd + '/xtensa/include'],
+                    LOCAL_CPPDEFINES=[('portNUM_PROCESSORS', 1)],
+                    LIBS=[File('xtensa/libxt_hal.a')])
+
+Return('group')

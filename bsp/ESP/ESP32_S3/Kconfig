@@ -1,0 +1,13 @@
+mainmenu "RT-Thread Project Configuration"
+
+BSP_DIR := .
+
+RTT_DIR := ../../../
+
+source "$(RTT_DIR)/Kconfig"
+
+config SOC_ESP32S3
+    bool
+    default y
+    select RT_USING_USER_MAIN
+    select RT_USING_COMPONENTS_INIT

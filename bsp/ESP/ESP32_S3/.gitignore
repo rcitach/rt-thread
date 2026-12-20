@@ -1,0 +1,9 @@
+#Build & install directories
+build/
+packages/
+!board/xtensa/libxt_hal.a
+
+rtthread.*
+
+__pycache__
+.config.old
