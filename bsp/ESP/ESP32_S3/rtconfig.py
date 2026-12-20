@@ -4,7 +4,7 @@ ARCH = 'xtensa'
 CPU = 'esp32s3'
 CROSS_TOOL  = 'gcc'
 PLATFORM    = 'gcc'
-EXEC_PATH   = os.getenv('RTT_EXEC_PATH') or '/home/rain/qemu/tools/xtensa-esp-elf/bin'
+EXEC_PATH   = os.getenv('RTT_EXEC_PATH') or '/user/bin'
 
 BUILD = 'debug'
 
